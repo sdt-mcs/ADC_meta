@@ -83,7 +83,11 @@ def run_congestion_experiment():
     print(f"测试集：{N_TEST} 个 DAG（seed={SEED_DAG}）\n")
 
     model_adc    = load_model("checkpoints/model_iter1750.pt",   cfg)
-    model_noccsm = load_model("checkpoints/ablation_no_ccsm.pt", cfg)
+    # w/o CCSM was trained without the soft mask, so it is evaluated with alpha = 0
+    cfg_noccsm = copy.deepcopy(cfg)
+    cfg_noccsm.ccsm.alpha = 0.0
+    cfg_noccsm.ccsm.alpha_edge = 0.0
+    model_noccsm = load_model("checkpoints/ablation_no_ccsm.pt", cfg_noccsm)
 
     results = {
         "labels":   [],
@@ -103,7 +107,7 @@ def run_congestion_experiment():
         print(f"  ADC-Meta : {mean_adc:.3f}s")
 
         # ② w/o CCSM K=0
-        ms = eval_model_on_dags(model_noccsm, test_dags, cfg,
+        ms = eval_model_on_dags(model_noccsm, test_dags, cfg_noccsm,
                                 adapt_steps=0, seed=SEED_ENV,
                                 q_ec_range=q_range)
         mean_noccsm = float(np.mean(ms))
